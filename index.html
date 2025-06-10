@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wellness Wheel Profiling Tool</title>
+    <style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f4f4f4;
+        color: #333;
+        line-height: 1.6;
+    }
+
+    h1, h2, h3 {
+        color: #333;
+    }
+
+    #appContainer { /* Add a main container div around all sections in a later step if needed, or style body/specific sections */
+        max-width: 800px;
+        margin: auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    /* Section Styling & Visibility */
+    .section {
+        padding: 20px;
+        margin-bottom: 20px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        background-color: #fff;
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    /* Form Styling */
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+        width: 95%; /* Accommodate padding */
+        padding: 10px;
+        margin-bottom: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-sizing: border-box; /* Important for width calculation */
+    }
+
+    button {
+        background-color: #5cb85c;
+        color: white;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 1em;
+        margin-top: 10px;
+    }
+
+    button:hover {
+        background-color: #4cae4c;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+
+    /* Questionnaire specific */
+    .dimension-group {
+        margin-bottom: 15px;
+        padding: 10px;
+        border: 1px dashed #eee;
+    }
+    .dimension-group h3 {
+        font-size: 1.2em;
+        margin-top: 0;
+    }
+    .question {
+        margin-bottom: 10px;
+    }
+    .question label {
+        font-weight: normal;
+    }
+    .question select {
+        width: auto; /* Smaller select for scores */
+        min-width: 60px;
+        padding: 5px;
+    }
+
+    #timerDisplay {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #d9534f;
+        text-align: center;
+        margin-bottom: 15px;
+        padding: 10px;
+        border: 1px solid #d9534f;
+        border-radius: 4px;
+        background-color: #f9f2f2;
+    }
+
+    /* Chart Section */
+    #chartSection {
+        text-align: center; /* Center canvas if it's inline-block or has margin auto */
+    }
+    #wellnessChart {
+        max-width: 500px; /* Control chart size */
+        max-height: 500px;
+        margin: auto; /* Center canvas */
+    }
+
+    /* Reflection Section */
+    .reflection-dimension {
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #eee;
+    }
+    .reflection-dimension:last-child {
+        border-bottom: none;
+    }
+    .reflection-dimension h3 {
+         font-size: 1.1em;
+    }
+    .reflection-dimension textarea {
+        height: 80px;
+    }
+    </style>
+    <!-- CDN JS libraries (Chart.js, jsPDF) will be added here in a later step -->
+</head>
+<body>
+    <div id="appContainer">
+        <!-- Sign-up Section -->
+        <div id="signupSection" class="section">
+            <h2>Sign Up</h2>
+            <p>Please provide your details to start the profiling.</p>
+            <div>
+                <label for="userName">Name:</label>
+                <input type="text" id="userName" name="userName" required>
+            </div>
+            <div>
+                <label for="userEmail">Email:</label>
+                <input type="email" id="userEmail" name="userEmail" required>
+            </div>
+            <div>
+                <label for="userMobile">Mobile (Optional):</label>
+                <input type="tel" id="userMobile" name="userMobile">
+            </div>
+            <div>
+                <label for="userCountry">Country:</label>
+                <input type="text" id="userCountry" name="userCountry" required>
+            </div>
+            <button id="startProfilingButton">Start Profiling</button>
+        </div>
+
+        <!-- Questionnaire Section (Initially Hidden) -->
+        <div id="questionnaireSection" class="section hidden">
+            <h2>Wellness Wheel Questionnaire</h2>
+            <div id="timerDisplay">05:00</div>
+            <p>Reflect on each dimension and rate yourself honestly from 1 to 10 for each question. Complete within 5 minutes.</p>
+
+            <div class="dimension-group" id="dim_mental_wellness">
+                <h3>Mental Wellness - Your intellectual stimulation, focus, and self-talk.</h3>
+                <div class="question">
+                    <label for="mw_q1">Do you feel mentally stimulated and curious regularly?</label>
+                    <select id="mw_q1" name="mw_q1">
+                        <option value="">Select score</option>
+                        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                        <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+                    </select>
+                </div>
+                <div class="question">
+                    <label for="mw_q2">Do you manage mental clutter and maintain focus?</label>
+                    <select id="mw_q2" name="mw_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="mw_q3">Do you engage in new learning or problem-solving often?</label>
+                    <select id="mw_q3" name="mw_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <div class="dimension-group" id="dim_emotional_wellness">
+                <h3>Emotional Wellness - Your ability to understand and manage your emotions.</h3>
+                <div class="question">
+                    <label for="ew_q1">Can you name your emotions and express them healthily?</label>
+                    <select id="ew_q1" name="ew_q1"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="ew_q2">Do you bounce back from setbacks with resilience?</label>
+                    <select id="ew_q2" name="ew_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="ew_q3">Do you experience joy, contentment, or gratitude regularly?</label>
+                    <select id="ew_q3" name="ew_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <div class="dimension-group" id="dim_physical_wellness">
+                <h3>Physical Wellness - Your body’s vitality, energy levels, and daily care.</h3>
+                <div class="question">
+                    <label for="pw_q1">Do you feel energetic and physically capable each day?</label>
+                    <select id="pw_q1" name="pw_q1"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="pw_q2">Are you getting enough quality sleep and movement?</label>
+                    <select id="pw_q2" name="pw_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="pw_q3">Do you listen to your body and give it what it needs?</label>
+                    <select id="pw_q3" name="pw_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <div class="dimension-group" id="dim_nutritional_wellness">
+                <h3>Nutritional Wellness - How you nourish your body for health and energy.</h3>
+                <div class="question">
+                    <label for="nw_q1">Are you feeding your body with nutrient-dense foods?</label>
+                    <select id="nw_q1" name="nw_q1"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="nw_q2">Do you feel nourished, rather than bloated, tired or imbalanced?</label>
+                    <select id="nw_q2" name="nw_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="nw_q3">Do you have regular eating habits that support your health?</label>
+                    <select id="nw_q3" name="nw_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <div class="dimension-group" id="dim_social_wellness">
+                <h3>Social Wellness - Your connections, relationships, and sense of belonging.</h3>
+                <div class="question">
+                    <label for="sw_q1">Do you feel connected to people who uplift you?</label>
+                    <select id="sw_q1" name="sw_q1"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="sw_q2">Do you maintain healthy boundaries and say “no” when needed?</label>
+                    <select id="sw_q2" name="sw_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="sw_q3">Are your relationships meaningful and mutually supportive?</label>
+                    <select id="sw_q3" name="sw_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <div class="dimension-group" id="dim_environmental_wellness">
+                <h3>Environmental Wellness - Your relationship with your surroundings and nature.</h3>
+                <div class="question">
+                    <label for="envw_q1">Does your home or work environment feel safe and energizing?</label>
+                    <select id="envw_q1" name="envw_q1"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="envw_q2">Do you spend time in nature or clean, natural spaces?</label>
+                    <select id="envw_q2" name="envw_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="envw_q3">Are you minimizing exposure to environmental toxins or EMFs?</label>
+                    <select id="envw_q3" name="envw_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <div class="dimension-group" id="dim_spiritual_wellness">
+                <h3>Spiritual Wellness - Your connection to purpose, meaning, and inner peace.</h3>
+                <div class="question">
+                    <label for="spw_q1">Do you feel connected to a higher power or universal energy?</label>
+                    <select id="spw_q1" name="spw_q1"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="spw_q2">Do you engage in meditation, prayer, or stillness regularly?</label>
+                    <select id="spw_q2" name="spw_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="spw_q3">Do you feel your life has meaning or a higher purpose?</label>
+                    <select id="spw_q3" name="spw_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <div class="dimension-group" id="dim_financial_purposeful_living">
+                <h3>Financial & Purposeful Living - Your financial health and sense of purpose.</h3>
+                <div class="question">
+                    <label for="fpw_q1">Do you feel financially secure and responsible?</label>
+                    <select id="fpw_q1" name="fpw_q1"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="fpw_q2">Are you doing work or activities that fulfill you?</label>
+                    <select id="fpw_q2" name="fpw_q2"><!-- Options 1-10 --></select>
+                </div>
+                <div class="question">
+                    <label for="fpw_q3">Do you feel in control of your financial direction?</label>
+                    <select id="fpw_q3" name="fpw_q3"><!-- Options 1-10 --></select>
+                </div>
+            </div>
+            <button id="submitAnswersButton">Submit Answers</button>
+        </div>
+
+        <!-- Chart Section (Initially Hidden) -->
+        <div id="chartSection" class="section hidden">
+            <h2>Your Wellness Wheel</h2>
+            <canvas id="wellnessChart"></canvas>
+            <button id="proceedToReflectionButton">Proceed to Reflection</button>
+        </div>
+
+        <!-- Reflection Section (Initially Hidden) -->
+        <div id="reflectionSection" class="section hidden">
+            <h2>Wellness Wheel Self-Assessment Workbook</h2>
+            <p>Review your scores and provide your reflections.</p>
+
+            <div class="reflection-dimension" id="reflect_mental_wellness">
+                <h3>Mental Wellness</h3>
+                <label for="reason_mw">Why did you rate this score?</label>
+                <textarea id="reason_mw" name="reason_mw"></textarea>
+                <label for="action_mw">One small action to improve this area:</label>
+                <textarea id="action_mw" name="action_mw"></textarea>
+            </div>
+            <div class="reflection-dimension" id="reflect_emotional_wellness">
+                <h3>Emotional Wellness</h3>
+                <label for="reason_ew">Why did you rate this score?</label>
+                <textarea id="reason_ew" name="reason_ew"></textarea>
+                <label for="action_ew">One small action to improve this area:</label>
+                <textarea id="action_ew" name="action_ew"></textarea>
+            </div>
+            <div class="reflection-dimension" id="reflect_physical_wellness">
+                <h3>Physical Wellness</h3>
+                <label for="reason_pw">Why did you rate this score?</label>
+                <textarea id="reason_pw" name="reason_pw"></textarea>
+                <label for="action_pw">One small action to improve this area:</label>
+                <textarea id="action_pw" name="action_pw"></textarea>
+            </div>
+            <div class="reflection-dimension" id="reflect_nutritional_wellness">
+                <h3>Nutritional Wellness</h3>
+                <label for="reason_nw">Why did you rate this score?</label>
+                <textarea id="reason_nw" name="reason_nw"></textarea>
+                <label for="action_nw">One small action to improve this area:</label>
+                <textarea id="action_nw" name="action_nw"></textarea>
+            </div>
+            <div class="reflection-dimension" id="reflect_social_wellness">
+                <h3>Social Wellness</h3>
+                <label for="reason_sw">Why did you rate this score?</label>
+                <textarea id="reason_sw" name="reason_sw"></textarea>
+                <label for="action_sw">One small action to improve this area:</label>
+                <textarea id="action_sw" name="action_sw"></textarea>
+            </div>
+            <div class="reflection-dimension" id="reflect_environmental_wellness">
+                <h3>Environmental Wellness</h3>
+                <label for="reason_envw">Why did you rate this score?</label>
+                <textarea id="reason_envw" name="reason_envw"></textarea>
+                <label for="action_envw">One small action to improve this area:</label>
+                <textarea id="action_envw" name="action_envw"></textarea>
+            </div>
+            <div class="reflection-dimension" id="reflect_spiritual_wellness">
+                <h3>Spiritual Wellness</h3>
+                <label for="reason_spw">Why did you rate this score?</label>
+                <textarea id="reason_spw" name="reason_spw"></textarea>
+                <label for="action_spw">One small action to improve this area:</label>
+                <textarea id="action_spw" name="action_spw"></textarea>
+            </div>
+            <div class="reflection-dimension" id="reflect_financial_purposeful_living">
+                <h3>Financial & Purposeful Living</h3>
+                <label for="reason_fpw">Why did you rate this score?</label>
+                <textarea id="reason_fpw" name="reason_fpw"></textarea>
+                <label for="action_fpw">One small action to improve this area:</label>
+                <textarea id="action_fpw" name="action_fpw"></textarea>
+            </div>
+            <button id="generatePdfButton">Generate PDF Report</button>
+        </div>
+
+        <!-- Final Message Section (Initially Hidden) -->
+        <div id="finalMessageSection" class="section hidden">
+            <h2>Report Status</h2>
+            <p id="statusMessage"></p>
+        </div>
+    </div>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- jsPDF CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+    // --- Global Variables & Configuration ---
+    let currentUser = { name: '', email: '', mobile: '', country: '' };
+    let wellnessScoresData = {}; // Will store scores like { mw_q1: 5, ... }
+    let reflectionEntries = {}; // Will store reflections like { reason_mw: 'text', ... }
+
+    let questionnaireTimerInterval; // To store the interval ID for the timer
+    let timeLeftInSeconds = 300; // 5 minutes
+    let wellnessChartInstance = null; // To store the Chart.js instance
+
+    const wellnessDimensionsConfig = [
+        {
+            id: 'mental_wellness', name: 'Mental Wellness',
+            title: 'Mental Wellness - Your intellectual stimulation, focus, and self-talk.',
+            questions: [
+                { id: 'mw_q1', text: 'Do you feel mentally stimulated and curious regularly?' },
+                { id: 'mw_q2', text: 'Do you manage mental clutter and maintain focus?' },
+                { id: 'mw_q3', text: 'Do you engage in new learning or problem-solving often?' }
+            ],
+            reflectionFields: { reason: 'reason_mw', action: 'action_mw', heading: 'Mental Wellness' }
+        },
+        {
+            id: 'emotional_wellness', name: 'Emotional Wellness',
+            title: 'Emotional Wellness - Your ability to process, express, and manage emotions.',
+            questions: [
+                { id: 'ew_q1', text: 'Can you name your emotions and express them healthily?' },
+                { id: 'ew_q2', text: 'Do you bounce back from setbacks with resilience?' },
+                { id: 'ew_q3', text: 'Do you experience joy, contentment, or gratitude regularly?' }
+            ],
+            reflectionFields: { reason: 'reason_ew', action: 'action_ew', heading: 'Emotional Wellness' }
+        },
+        {
+            id: 'physical_wellness', name: 'Physical Wellness',
+            title: 'Physical Wellness - Your energy, sleep, fitness, and bodily function.',
+            questions: [
+                { id: 'pw_q1', text: 'Do you feel energetic and physically capable each day?' },
+                { id: 'pw_q2', text: 'Are you getting enough quality sleep and movement?' },
+                { id: 'pw_q3', text: 'Do you listen to your body and give it what it needs?' }
+            ],
+            reflectionFields: { reason: 'reason_pw', action: 'action_pw', heading: 'Physical Wellness' }
+        },
+        {
+            id: 'nutritional_wellness', name: 'Nutritional Wellness',
+            title: 'Nutritional Wellness - Your relationship with food and nourishment.',
+            questions: [
+                { id: 'nw_q1', text: 'Are you feeding your body with nutrient-dense foods?' },
+                { id: 'nw_q2', text: 'Do you feel nourished, rather than bloated, tired or imbalanced?' },
+                { id: 'nw_q3', text: 'Do you have regular eating habits that support your health?' }
+            ],
+            reflectionFields: { reason: 'reason_nw', action: 'action_nw', heading: 'Nutritional Wellness' }
+        },
+        {
+            id: 'social_wellness', name: 'Social Wellness',
+            title: 'Social Wellness - Your connection with others and sense of belonging.',
+            questions: [
+                { id: 'sw_q1', text: 'Do you feel connected to people who uplift you?' },
+                { id: 'sw_q2', text: 'Do you maintain healthy boundaries and say “no” when needed?' },
+                { id: 'sw_q3', text: 'Are your relationships meaningful and mutually supportive?' }
+            ],
+            reflectionFields: { reason: 'reason_sw', action: 'action_sw', heading: 'Social Wellness' }
+        },
+        {
+            id: 'environmental_wellness', name: 'Environmental Wellness',
+            title: 'Environmental Wellness - Your surroundings and their influence on your energy.',
+            questions: [
+                { id: 'envw_q1', text: 'Does your home or work environment feel safe and energizing?' },
+                { id: 'envw_q2', text: 'Do you spend time in nature or clean, natural spaces?' },
+                { id: 'envw_q3', text: 'Are you minimizing exposure to environmental toxins or EMFs?' }
+            ],
+            reflectionFields: { reason: 'reason_envw', action: 'action_envw', heading: 'Environmental Wellness' }
+        },
+        {
+            id: 'spiritual_wellness', name: 'Spiritual Wellness',
+            title: 'Spiritual Wellness - Your sense of purpose, connection, and inner peace.',
+            questions: [
+                { id: 'spw_q1', text: 'Do you feel connected to a higher power or universal energy?' },
+                { id: 'spw_q2', text: 'Do you engage in meditation, prayer, or stillness regularly?' },
+                { id: 'spw_q3', text: 'Do you feel your life has meaning or a higher purpose?' }
+            ],
+            reflectionFields: { reason: 'reason_spw', action: 'action_spw', heading: 'Spiritual Wellness' }
+        },
+        {
+            id: 'financial_purposeful_living', name: 'Financial & Purposeful Living',
+            title: 'Financial & Purposeful Living - Your sense of security, stability and meaningful work.',
+            questions: [
+                { id: 'fpw_q1', text: 'Do you feel financially secure and responsible?' },
+                { id: 'fpw_q2', text: 'Are you doing work or activities that fulfill you?' },
+                { id: 'fpw_q3', text: 'Do you feel in control of your financial direction?' }
+            ],
+            reflectionFields: { reason: 'reason_fpw', action: 'action_fpw', heading: 'Financial & Purposeful Living' }
+        }
+    ];
+
+    // --- DOMContentLoaded to ensure HTML is loaded before scripts try to access elements ---
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- Helper Functions for Section Visibility ---
+        function showSection(sectionId) {
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => {
+                if (section.id === sectionId) {
+                    section.classList.remove('hidden');
+                } else {
+                    section.classList.add('hidden');
+                }
+            });
+        }
+
+        // Initial setup: Show only the signup section
+        showSection('signupSection');
+
+
+        // --- Populate Questionnaire Select Options ---
+        wellnessDimensionsConfig.forEach(dimension => {
+            dimension.questions.forEach(question => {
+                const selectElement = document.getElementById(question.id);
+                if (selectElement) {
+                    // Clear existing options (e.g., the example one for mw_q1 or any // comments)
+                    selectElement.innerHTML = '<option value="">Select score</option>';
+                    for (let i = 1; i <= 10; i++) {
+                        const option = document.createElement('option');
+                        option.value = i;
+                        option.textContent = i;
+                        selectElement.appendChild(option);
+                    }
+                } else {
+                    console.warn('Could not find select element for question ID:', question.id);
+                }
+            });
+        });
+
+        // --- Sign-up Logic ---
+        const signupButton = document.getElementById('startProfilingButton');
+        const userNameInput = document.getElementById('userName');
+        const userEmailInput = document.getElementById('userEmail');
+        const userMobileInput = document.getElementById('userMobile');
+        const userCountryInput = document.getElementById('userCountry');
+
+        if (signupButton) {
+            signupButton.addEventListener('click', () => {
+                const name = userNameInput.value.trim();
+                const email = userEmailInput.value.trim();
+                const mobile = userMobileInput.value.trim();
+                const country = userCountryInput.value.trim();
+
+                // Basic Validation
+                if (!name || !email || !country) { // Name, Email, Country are considered required
+                    alert('Please fill in your Name, Email, and Country.');
+                    return;
+                }
+                if (!validateEmail(email)) {
+                    alert('Please enter a valid email address.');
+                    return;
+                }
+
+                // Store data
+                currentUser.name = name;
+                currentUser.email = email;
+                currentUser.mobile = mobile;
+                currentUser.country = country;
+
+                console.log('User signed up:', currentUser); // For debugging
+
+                // Transition to questionnaire
+                showSection('questionnaireSection');
+
+                // Call to start timer (timer logic will be in step 2c)
+                startQuestionnaireTimer();
+            });
+        } else {
+            console.error('Signup button (startProfilingButton) not found.');
+        }
+
+        function validateEmail(email) {
+            const re = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
+            return re.test(String(email).toLowerCase());
+        }
+
+        function startQuestionnaireTimer() {
+            // Timer logic will be implemented in the next step (2c)
+            console.log('Questionnaire timer started (placeholder).');
+            // For now, let's just log it. Actual timer will update #timerDisplay
+            const timerDisplay = document.getElementById('timerDisplay');
+            if(timerDisplay) {
+                timerDisplay.textContent = "05:00"; // Reset display
+            }
+        }
+
+        // --- (Other event listeners will be added in later steps) ---
+
+        // --- Questionnaire Timer and Submission Logic ---
+        const submitAnswersBtn = document.getElementById('submitAnswersButton');
+
+        function updateTimerDisplay(displayElement) {
+            if (!displayElement) return;
+            const minutes = Math.floor(timeLeftInSeconds / 60);
+            const seconds = timeLeftInSeconds % 60;
+            displayElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // startQuestionnaireTimer is already defined from previous step, now flesh it out
+        // (Ensure previous placeholder is effectively replaced or this is seen as the main one)
+        // Re-declaring startQuestionnaireTimer from previous step to include full logic
+        function startQuestionnaireTimer() {
+            timeLeftInSeconds = 300; // Reset timer to 5 minutes
+            const timerDisplay = document.getElementById('timerDisplay');
+
+            if (!timerDisplay) {
+                console.error('Timer display element not found!');
+                return;
+            }
+
+            updateTimerDisplay(timerDisplay); // Update display immediately
+
+            clearInterval(questionnaireTimerInterval); // Clear any existing timer
+
+            questionnaireTimerInterval = setInterval(() => {
+                timeLeftInSeconds--;
+                updateTimerDisplay(timerDisplay);
+
+                if (timeLeftInSeconds <= 0) {
+                    clearInterval(questionnaireTimerInterval);
+                    alert('Time is up! Your answers will be submitted automatically.');
+                    submitQuestionnaireAnswers();
+                }
+            }, 1000);
+        }
+
+
+        function submitQuestionnaireAnswers() {
+            clearInterval(questionnaireTimerInterval); // Stop the timer
+
+            let allAnswered = true;
+            const tempScores = {};
+
+            wellnessDimensionsConfig.forEach(dim => {
+                dim.questions.forEach(q => {
+                    const selectElement = document.getElementById(q.id);
+                    if (selectElement && selectElement.value && selectElement.value !== "") {
+                        tempScores[q.id] = parseInt(selectElement.value, 10);
+                    } else {
+                        allAnswered = false;
+                    }
+                });
+            });
+
+            if (!allAnswered) {
+                alert('Please answer all 24 questions before submitting.');
+                // If called by timer timeout, this alert might be disruptive.
+                // For now, if not a timeout submission, restart timer.
+                if (timeLeftInSeconds > 0) {
+                     startQuestionnaireTimer();
+                }
+                return; // Stop submission if not all answered
+            }
+
+            wellnessScoresData = { ...tempScores }; // Store validated scores
+            console.log('Questionnaire Answers Submitted:', wellnessScoresData);
+
+            showSection('chartSection');
+            renderWellnessChart(); // Placeholder for chart rendering (step 2d)
+        }
+
+        if (submitAnswersBtn) {
+            submitAnswersBtn.addEventListener('click', () => {
+                submitQuestionnaireAnswers();
+            });
+        } else {
+            console.error('Submit Answers button not found.');
+        }
+
+        function renderWellnessChart() {
+            console.log('Attempting to render Wellness Chart with scores:', wellnessScoresData);
+
+            const chartCanvas = document.getElementById('wellnessChart');
+            if (!chartCanvas) {
+                console.error('Chart canvas element not found!');
+                return;
+            }
+
+            // Prepare data for Chart.js
+            const labels = [];
+            const scores = [];
+            const backgroundColors = [];
+
+            // Define a color scale or logic
+            const getColor = (score) => {
+                if (score < 5) return 'rgba(255, 99, 132, 0.7)'; // Reddish
+                if (score <= 7) return 'rgba(255, 206, 86, 0.7)'; // Yellowish
+                return 'rgba(75, 192, 192, 0.7)'; // Greenish
+            };
+
+            wellnessDimensionsConfig.forEach(dim => {
+                labels.push(dim.name);
+
+                let dimensionTotalScore = 0;
+                let questionCount = 0;
+                dim.questions.forEach(q => {
+                    if (wellnessScoresData.hasOwnProperty(q.id)) {
+                        dimensionTotalScore += wellnessScoresData[q.id];
+                        questionCount++;
+                    }
+                });
+                let score = (questionCount > 0) ? (dimensionTotalScore / questionCount) : 0;
+                score = Math.round(score * 10) / 10; // Round to one decimal place
+
+                scores.push(score);
+                backgroundColors.push(getColor(score));
+            });
+
+            console.log('Chart labels:', labels);
+            console.log('Chart scores (averaged per dimension):', scores);
+
+            if (wellnessChartInstance) {
+                wellnessChartInstance.destroy();
+            }
+
+            wellnessChartInstance = new Chart(chartCanvas, {
+                type: 'polarArea',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Wellness Scores (Avg per Dimension)',
+                        data: scores,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors.map(color => color.replace('0.7', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 10,
+                            ticks: {
+                                stepSize: 1,
+                                backdropColor: 'rgba(255, 255, 255, 0.75)',
+                                color: '#444'
+                            },
+                            pointLabels: {
+                                display: true,
+                                centerPointLabels: true,
+                                font: {
+                                    size: 10
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.r !== null) {
+                                        label += context.parsed.r.toFixed(1);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const proceedButton = document.getElementById('proceedToReflectionButton');
+            if (proceedButton) {
+                 // This button is inside chartSection, which is shown by showSection().
+                 // It was also set to display:none inline in HTML. Remove 'hidden' class if applied,
+                 // or rely on parent visibility. The task in 1d added it as "style='display: none;'".
+                 // So, it needs to be explicitly shown.
+                 proceedButton.style.display = 'block'; // Or 'inline-block' depending on desired layout
+            } else {
+                console.error('Proceed to Reflection button not found.');
+            }
+        }
+
+    }); // End of DOMContentLoaded
+    </script>
+</body>
+</html>
